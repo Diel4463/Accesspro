@@ -1,0 +1,16 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "AccessPro DB",
+      "Group": "Servers",
+      "Host": "db",
+      "Port": 5432,
+      "MaintenanceDB": "accesspro",
+      "Username": "accesspro",
+      "Password": "accesspro_dev_2024",
+      "SSLMode": "prefer",
+      "PassFile": "/tmp/pgpassfile",
+      "Comment": "Base de datos principal de AccessPro"
+    }
+  }
+}

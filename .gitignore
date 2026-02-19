@@ -1,0 +1,51 @@
+# ── Entornos ───────────────────────────────────────────
+.env
+.env.prod
+.env.local
+*.env
+
+# ── Python ─────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+htmlcov/
+.coverage
+
+# ── Docker ─────────────────────────────────────────────
+# No ignorar docker-compose.yml pero sí overrides locales
+docker-compose.override.yml
+
+# ── SSL / Certificados ─────────────────────────────────
+nginx/ssl/
+*.pem
+*.key
+*.crt
+
+# ── IDEs ───────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ── Logs ───────────────────────────────────────────────
+*.log
+logs/
+
+# ── Node (si usas herramientas JS) ─────────────────────
+node_modules/
+npm-debug.log*
+
+# ── Backups ────────────────────────────────────────────
+*.bak
+*.sql.gz
+backups/

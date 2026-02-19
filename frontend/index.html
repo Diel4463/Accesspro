@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AccessPro — Control de Accesos</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#080d1a; --surface:#0f1629; --surface2:#162038; --border:#1e2d4a;
+  --accent:#00d4ff; --accent2:#6d28d9; --green:#10b981; --red:#ef4444;
+  --yellow:#f59e0b; --text:#e2e8f0; --muted:#5a7090; --radius:10px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+/* TOASTS */
+#toast-container{position:fixed;top:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px;}
+.toast{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 18px;font-size:13px;display:flex;align-items:center;gap:10px;animation:slideIn .3s ease;min-width:260px;}
+.toast.success{border-left:3px solid var(--green);}
+.toast.error{border-left:3px solid var(--red);}
+.toast.info{border-left:3px solid var(--accent);}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+
+/* LOGIN */
+#login-page{min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(109,40,217,.15) 0%,transparent 60%),radial-gradient(ellipse 60% 40% at 80% 80%,rgba(0,212,255,.08) 0%,transparent 60%),var(--bg);}
+.login-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:48px;width:420px;max-width:95vw;}
+.login-logo{text-align:center;margin-bottom:36px;}
+.login-logo .icon{font-size:48px;display:block;margin-bottom:12px;}
+.login-logo h1{font-family:'Space Mono',monospace;font-size:22px;color:var(--accent);}
+.login-logo p{font-size:13px;color:var(--muted);margin-top:4px;}
+.form-group{margin-bottom:18px;}
+.form-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);display:block;margin-bottom:8px;}
+.form-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 16px;color:var(--text);font-size:14px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s;}
+.form-input:focus{border-color:var(--accent);}
+.form-input::placeholder{color:var(--muted);}
+.form-input option{background:var(--surface2);}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.btn{padding:10px 18px;border-radius:8px;border:none;cursor:pointer;font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:6px;transition:all .2s;font-family:'DM Sans',sans-serif;}
+.btn-primary{background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;justify-content:center;padding:14px;}
+.btn-primary:hover{opacity:.9;transform:translateY(-1px);}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border);}
+.btn-ghost:hover{color:var(--text);border-color:var(--accent);}
+.btn-danger{background:rgba(239,68,68,.12);color:var(--red);border:1px solid rgba(239,68,68,.3);}
+.btn-danger:hover{background:rgba(239,68,68,.2);}
+.btn-sm{padding:6px 12px;font-size:12px;}
+.btn-success{background:rgba(16,185,129,.15);color:var(--green);border:1px solid rgba(16,185,129,.3);}
+
+/* APP SHELL */
+#app{display:none;height:100vh;overflow:hidden;}
+.app-inner{display:flex;height:100vh;}
+
+/* SIDEBAR */
+.sidebar{width:230px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;}
+.sidebar::-webkit-scrollbar{width:3px;}
+.sidebar::-webkit-scrollbar-thumb{background:var(--border);}
+.logo{padding:20px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.logo-icon{width:34px;height:34px;border-radius:8px;flex-shrink:0;background:linear-gradient(135deg,var(--accent2),var(--accent));display:flex;align-items:center;justify-content:center;font-size:16px;}
+.logo-text{font-family:'Space Mono',monospace;font-size:13px;font-weight:700;}
+.logo-sub{font-size:9px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;}
+.nav{padding:14px 0;flex:1;}
+.nav-section{padding:6px 18px 3px;font-size:9px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;font-weight:700;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 18px;cursor:pointer;color:var(--muted);font-size:13px;font-weight:500;transition:all .15s;border-left:2px solid transparent;}
+.nav-item:hover{color:var(--text);background:rgba(255,255,255,.03);}
+.nav-item.active{color:var(--accent);border-left-color:var(--accent);background:rgba(0,212,255,.06);}
+.nav-item .icon{font-size:15px;width:18px;text-align:center;flex-shrink:0;}
+.nav-badge{margin-left:auto;background:var(--red);color:#fff;font-size:9px;font-weight:700;padding:2px 6px;border-radius:20px;}
+.sidebar-user{padding:14px 18px;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.avatar{width:30px;height:30px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--accent2),var(--accent));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;}
+.avatar.sm{width:26px;height:26px;font-size:11px;}
+.user-info .uname{font-size:12px;font-weight:700;}
+.user-info .urole{font-size:10px;color:var(--muted);}
+.logout-btn{margin-left:auto;background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;}
+.logout-btn:hover{color:var(--red);}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;gap:16px;flex-shrink:0;}
+.topbar-title{font-size:16px;font-weight:700;flex:1;}
+.topbar-title span{color:var(--accent);}
+.search{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:6px 12px;width:200px;}
+.search input{background:none;border:none;outline:none;color:var(--text);font-size:12px;width:100%;}
+.search input::placeholder{color:var(--muted);}
+.content{flex:1;overflow-y:auto;padding:22px 24px;}
+.content::-webkit-scrollbar{width:5px;}
+.content::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+
+/* VIEWS */
+.view{display:none;}
+.view.active{display:block;animation:fadeUp .25s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* PAGE HEADER */
+.page-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;}
+.page-hdr-left .title{font-size:20px;font-weight:800;}
+.page-hdr-left .sub{font-size:12px;color:var(--muted);margin-top:2px;}
+
+/* STATS GRID */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;transition:all .2s;cursor:default;position:relative;overflow:hidden;}
+.stat-card:hover{border-color:var(--accent);transform:translateY(-1px);}
+.stat-glow{position:absolute;top:-20px;right:-20px;width:80px;height:80px;border-radius:50%;opacity:.06;}
+.stat-icon{font-size:22px;margin-bottom:10px;}
+.stat-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;font-weight:700;margin-bottom:4px;}
+.stat-val{font-family:'Space Mono',monospace;font-size:28px;font-weight:700;}
+.stat-val.blue{color:var(--accent);}
+.stat-val.green{color:var(--green);}
+.stat-val.purple{color:#a78bfa;}
+.stat-val.red{color:var(--red);}
+.stat-sub{font-size:11px;color:var(--muted);margin-top:4px;}
+
+/* CARD */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.card-hdr{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.card-title{font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px;}
+.card-body{padding:18px;}
+.card-body.no-pad{padding:0;}
+
+/* GRID LAYOUTS */
+.g2{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;margin-bottom:18px;}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:18px;}
+.mb16{margin-bottom:16px;}
+
+/* LIVE FEED */
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--red);animation:pulse 1s infinite;box-shadow:0 0 5px var(--red);}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.event-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:12px;}
+.event-item:last-child{border-bottom:none;}
+.event-icon{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;}
+.event-icon.in{background:rgba(16,185,129,.12);color:var(--green);}
+.event-icon.out{background:rgba(239,68,68,.12);color:var(--red);}
+.event-icon.denied{background:rgba(245,158,11,.12);color:var(--yellow);}
+.event-name{font-weight:700;color:var(--text);}
+.event-detail{font-size:10px;color:var(--muted);margin-top:1px;}
+.event-time{font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);margin-left:auto;}
+
+/* BAR CHART */
+.chart-bars{display:flex;align-items:flex-end;gap:4px;height:100px;}
+.bar{flex:1;border-radius:3px 3px 0 0;min-height:3px;transition:height .6s cubic-bezier(.34,1.56,.64,1);cursor:pointer;}
+.bar:hover{opacity:.75;}
+.bar.entry{background:linear-gradient(to top,#0e7490,var(--accent));}
+.bar.exit{background:linear-gradient(to top,var(--accent2),#a78bfa);}
+.chart-label{font-size:9px;color:var(--muted);text-align:center;margin-top:4px;}
+.chart-legend{display:flex;gap:14px;margin-top:10px;}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);}
+.legend-dot{width:8px;height:8px;border-radius:2px;}
+
+/* TABLE */
+.tbl-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+thead th{padding:10px 14px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:700;border-bottom:1px solid var(--border);white-space:nowrap;}
+tbody td{padding:10px 14px;border-bottom:1px solid var(--border);color:var(--text);}
+tbody tr:hover{background:var(--surface2);}
+tbody tr:last-child td{border-bottom:none;}
+.mono{font-family:'Space Mono',monospace;font-size:11px;color:var(--muted);}
+
+/* BADGES */
+.badge{padding:2px 9px;border-radius:20px;font-size:10px;font-weight:700;white-space:nowrap;}
+.badge-green{background:rgba(16,185,129,.15);color:var(--green);}
+.badge-red{background:rgba(239,68,68,.15);color:var(--red);}
+.badge-yellow{background:rgba(245,158,11,.15);color:var(--yellow);}
+.badge-blue{background:rgba(0,212,255,.15);color:var(--accent);}
+.badge-gray{background:rgba(90,112,144,.15);color:var(--muted);}
+.badge-purple{background:rgba(109,40,217,.2);color:#a78bfa;}
+
+/* USER GRID */
+.user-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;}
+.user-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;text-align:center;transition:all .2s;}
+.user-card:hover{border-color:var(--accent);transform:translateY(-2px);}
+.user-avatar{width:52px;height:52px;border-radius:50%;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#fff;}
+.user-name{font-size:14px;font-weight:800;margin-bottom:3px;}
+.user-email{font-size:11px;color:var(--muted);margin-bottom:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.user-meta{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;}
+.user-actions{display:flex;justify-content:center;gap:6px;margin-top:12px;}
+
+/* DEVICE ITEMS */
+.dev-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+.dev-dot.online{background:var(--green);box-shadow:0 0 7px var(--green);}
+.dev-dot.offline{background:var(--red);}
+.dev-dot.warning{background:var(--yellow);box-shadow:0 0 7px var(--yellow);}
+
+/* FILTERS */
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;}
+.filters .form-input{width:auto;padding:8px 12px;font-size:12px;}
+
+/* AUDIT TIMELINE */
+.audit-item{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);}
+.audit-item:last-child{border-bottom:none;}
+.audit-icon{width:28px;height:28px;border-radius:6px;background:rgba(0,212,255,.1);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;margin-top:2px;}
+.audit-action{font-size:13px;font-weight:600;}
+.audit-detail{font-size:11px;color:var(--muted);margin-top:2px;}
+.audit-time{font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);margin-left:auto;white-space:nowrap;}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.75);backdrop-filter:blur(4px);align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;animation:fadeUp .2s;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:28px;width:460px;max-width:95vw;max-height:90vh;overflow-y:auto;}
+.modal-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;}
+.modal-title{font-size:16px;font-weight:800;}
+.modal-close{background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;}
+.modal-close:hover{color:var(--text);}
+.modal-footer{display:flex;gap:10px;justify-content:flex-end;margin-top:22px;}
+
+/* SPINNER */
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* EMPTY STATE */
+.empty{text-align:center;padding:40px 20px;color:var(--muted);}
+.empty .empty-icon{font-size:40px;margin-bottom:12px;}
+.empty p{font-size:13px;}
+
+/* LOADING */
+.loading{display:flex;align-items:center;justify-content:center;padding:40px;color:var(--muted);gap:10px;font-size:13px;}
+
+/* ALERTS PAGE */
+.alert-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:14px;overflow:hidden;}
+.alert-hdr{padding:12px 18px;border-bottom:1px solid var(--border);font-size:13px;font-weight:700;}
+.alert-item{display:flex;align-items:flex-start;gap:12px;padding:14px 18px;border-bottom:1px solid var(--border);}
+.alert-item:last-child{border-bottom:none;}
+.alert-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px;}
+.alert-dot.critical{background:var(--red);box-shadow:0 0 6px var(--red);}
+.alert-dot.warning{background:var(--yellow);box-shadow:0 0 6px var(--yellow);}
+.alert-text{font-size:13px;flex:1;}
+.alert-time{font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;white-space:nowrap;}
+
+/* GAFETE BADGE */
+.gafete-badge{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center;transition:all .2s;position:relative;}
+.gafete-badge.disponible{border-color:rgba(16,185,129,.4);background:rgba(16,185,129,.06);}
+.gafete-badge.en-uso{border-color:rgba(245,158,11,.4);background:rgba(245,158,11,.06);}
+.gafete-badge .gaf-num{font-family:'Space Mono',monospace;font-size:18px;font-weight:700;margin-bottom:4px;}
+.gafete-badge .gaf-lbl{font-size:9px;text-transform:uppercase;letter-spacing:1px;font-weight:700;}
+.gafete-badge.disponible .gaf-lbl{color:var(--green);}
+.gafete-badge.en-uso .gaf-lbl{color:var(--yellow);}
+.gafete-item-row{display:flex;align-items:center;gap:10px;background:var(--surface2);border-radius:8px;padding:10px 14px;}
+.gafete-item-row .gaf-tag{font-family:'Space Mono',monospace;font-size:14px;font-weight:700;flex:1;}
+
+/* CONFIRM DIALOG */
+.confirm-overlay{display:none;position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.8);backdrop-filter:blur(4px);align-items:center;justify-content:center;}
+.confirm-overlay.open{display:flex;}
+.confirm-box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:28px;width:400px;max-width:95vw;}
+.confirm-icon{font-size:36px;text-align:center;margin-bottom:14px;}
+.confirm-title{font-size:16px;font-weight:800;text-align:center;margin-bottom:8px;}
+.confirm-msg{font-size:13px;color:var(--muted);text-align:center;margin-bottom:22px;line-height:1.6;}
+.confirm-btns{display:flex;gap:10px;justify-content:center;}
+
+/* RESPONSIVE */
+@media(max-width:1000px){.stats-grid{grid-template-columns:repeat(2,1fr);}.g2{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div id="toast-container"></div>
+
+<!-- LOGIN PAGE -->
+<div id="login-page">
+  <div class="login-card">
+    <div class="login-logo">
+      <span class="icon">🔐</span>
+      <h1>AccessPro</h1>
+      <p>Sistema de Control de Accesos v2.0</p>
+    </div>
+    <div class="form-group"><label class="form-label">Email</label><input class="form-input" type="email" id="login-email" placeholder="admin@accesspro.com"></div>
+    <div class="form-group"><label class="form-label">Contraseña</label><input class="form-input" type="password" id="login-pass" placeholder="••••••••"></div>
+    <button class="btn btn-primary" id="login-btn" onclick="doLogin()" style="width:100%">Iniciar Sesión</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+<div class="app-inner">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">🔐</div>
+    <div><div class="logo-text">AccessPro</div><div class="logo-sub">Control</div></div>
+  </div>
+  <nav class="nav">
+    <div class="nav-section">Principal</div>
+    <div class="nav-item active" onclick="nav('dashboard',this)"><span class="icon">📊</span> Dashboard</div>
+    <div class="nav-item" onclick="nav('accesos',this)"><span class="icon">📋</span> Accesos</div>
+    <div class="nav-section">Gestión</div>
+    <div class="nav-item" onclick="nav('empleados',this)"><span class="icon">👥</span> Empleados</div>
+    <div class="nav-item" onclick="nav('dispositivos',this)"><span class="icon">📡</span> Dispositivos</div>
+    <div class="nav-item admin-only" style="display:none" onclick="nav('gafetes',this)"><span class="icon">🏷️</span> Gafetes de Visita</div>
+    <div class="nav-item admin-only" style="display:none" onclick="nav('usuarios',this)"><span class="icon">🛡️</span> Usuarios del Sistema</div>
+    <div class="nav-section">Seguridad</div>
+    <div class="nav-item admin-only" style="display:none" onclick="nav('auditoria',this)"><span class="icon">🔍</span> Auditoría</div>
+    <div class="nav-item" onclick="nav('alertas',this)"><span class="icon">🔔</span> Alertas <span class="nav-badge" id="alert-badge">!</span></div>
+    <div class="nav-section">Cuenta</div>
+    <div class="nav-item" onclick="nav('perfil',this)"><span class="icon">⚙️</span> Mi Perfil</div>
+  </nav>
+  <div class="sidebar-user">
+    <div class="avatar" id="sb-avatar">AD</div>
+    <div class="user-info"><div class="uname" id="sb-name">Admin</div><div class="urole" id="sb-role">admin</div></div>
+    <button class="logout-btn" onclick="doLogout()" title="Cerrar sesión">⏻</button>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="topbar-title">Dashboard <span>General</span></div>
+    <div class="search"><span>🔍</span><input type="text" placeholder="Buscar..." id="search-input" oninput="globalSearch(this.value)"></div>
+    <div style="font-size:11px;color:var(--muted);font-family:'Space Mono',monospace" id="live-clock"></div>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="view active" id="view-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-glow" style="background:var(--accent)"></div><div class="stat-icon">🏢</div><div class="stat-label">Presentes</div><div class="stat-val blue" id="stat-present">—</div><div class="stat-sub">en instalaciones hoy</div></div>
+        <div class="stat-card"><div class="stat-glow" style="background:var(--green)"></div><div class="stat-icon">✅</div><div class="stat-label">Entradas</div><div class="stat-val green" id="stat-entries">—</div><div class="stat-sub">hoy aprobadas</div></div>
+        <div class="stat-card"><div class="stat-glow" style="background:#a78bfa"></div><div class="stat-icon">🚪</div><div class="stat-label">Salidas</div><div class="stat-val purple" id="stat-exits">—</div><div class="stat-sub">hoy registradas</div></div>
+        <div class="stat-card"><div class="stat-glow" style="background:var(--red)"></div><div class="stat-icon">⚠️</div><div class="stat-label">Denegados</div><div class="stat-val red" id="stat-denied">—</div><div class="stat-sub">hoy — revisar alertas</div></div>
+      </div>
+      <div class="g2">
+        <div class="card">
+          <div class="card-hdr"><div class="card-title"><div class="live-dot"></div> Feed en Vivo</div><span id="live-time" style="font-size:11px;color:var(--muted)"></span></div>
+          <div class="card-body no-pad" id="live-feed" style="max-height:360px;overflow-y:auto;padding:0 18px"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="card">
+            <div class="card-hdr"><div class="card-title">📊 Tráfico Hoy</div></div>
+            <div class="card-body"><div class="chart-bars" id="dash-chart"></div><div class="chart-legend"><div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div> Entradas</div><div class="legend-item"><div class="legend-dot" style="background:#a78bfa"></div> Salidas</div></div></div>
+          </div>
+          <div class="card">
+            <div class="card-hdr"><div class="card-title">📡 Dispositivos</div><span id="dev-summary" style="font-size:11px;color:var(--green)">cargando...</span></div>
+            <div class="card-body" id="dev-status-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACCESOS -->
+    <div class="view" id="view-accesos">
+      <div class="page-hdr">
+        <div class="page-hdr-left"><div class="title">Registro de Accesos</div><div class="sub">Historial completo de entradas y salidas</div></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost" onclick="exportCSV()">⬇ CSV</button>
+          <button class="btn btn-primary" onclick="openModal('modal-access')">+ Registrar</button>
+        </div>
+      </div>
+      <div class="filters">
+        <select class="form-input" id="filter-status" onchange="loadAccessLogs()"><option value="">Todos los estados</option><option value="approved">Aprobado</option><option value="denied">Denegado</option></select>
+        <select class="form-input" id="filter-type" onchange="loadAccessLogs()"><option value="">Todos los tipos</option><option value="entry">Entrada</option><option value="exit">Salida</option></select>
+        <input class="form-input" type="date" id="filter-date" onchange="loadAccessLogs()">
+        <input class="form-input" type="text" id="filter-emp" placeholder="Buscar empleado..." oninput="debounce(loadAccessLogs,400)()" style="width:180px">
+      </div>
+      <div class="card">
+        <div class="tbl-wrap">
+          <table><thead><tr><th>#</th><th>Empleado</th><th>Tipo</th><th>Dispositivo</th><th>Método</th><th>Fecha / Hora</th><th>Estado</th></tr></thead>
+          <tbody id="access-tbody"><tr><td colspan="7"><div class="loading"><div class="spinner"></div> Cargando...</div></td></tr></tbody>
+          </table>
+        </div>
+        <div id="access-pagination" style="padding:12px 18px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted)"></div>
+      </div>
+    </div>
+
+    <!-- EMPLEADOS -->
+    <div class="view" id="view-empleados">
+      <div class="page-hdr">
+        <div class="page-hdr-left"><div class="title">Empleados</div><div class="sub">Personal registrado en el sistema de accesos</div></div>
+        <button class="btn btn-primary" onclick="openModal('modal-emp')">+ Agregar Empleado</button>
+      </div>
+      <div class="filters">
+        <input class="form-input" id="emp-search" placeholder="🔍 Buscar empleado..." oninput="filterEmps(this.value)" style="width:260px">
+        <select class="form-input" id="emp-filter-status" onchange="filterEmps(document.getElementById('emp-search').value)">
+          <option value="">Todos los estados</option><option value="Activo">Activos</option><option value="Inactivo">Inactivos</option>
+        </select>
+      </div>
+      <div class="user-grid" id="emp-grid"><div class="loading"><div class="spinner"></div> Cargando...</div></div>
+    </div>
+
+    <!-- GAFETES -->
+    <div class="view" id="view-gafetes">
+      <div class="page-hdr">
+        <div class="page-hdr-left"><div class="title">Gafetes de Visita</div><div class="sub">Control de gafetes físicos y registro de visitantes</div></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost" onclick="openGestionGafetes()">⚙️ Gestionar Números</button>
+          <button class="btn btn-primary" onclick="openRegistroVisita()">+ Registrar Visita</button>
+        </div>
+      </div>
+      <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:18px">
+        <div class="stat-card"><div class="stat-glow" style="background:var(--green)"></div><div class="stat-icon">🟢</div><div class="stat-label">Disponibles</div><div class="stat-val green" id="gaf-stat-disp">—</div><div class="stat-sub">gafetes libres</div></div>
+        <div class="stat-card"><div class="stat-glow" style="background:var(--yellow)"></div><div class="stat-icon">🟡</div><div class="stat-label">En Uso</div><div class="stat-val" style="color:var(--yellow)" id="gaf-stat-uso">—</div><div class="stat-sub">con visitante activo</div></div>
+        <div class="stat-card"><div class="stat-glow" style="background:var(--accent)"></div><div class="stat-icon">📋</div><div class="stat-label">Total Gafetes</div><div class="stat-val blue" id="gaf-stat-total">—</div><div class="stat-sub">registrados en sistema</div></div>
+      </div>
+      <div class="card" style="margin-bottom:18px">
+        <div class="card-hdr"><div class="card-title"><div class="live-dot"></div> Visitantes Activos (con gafete)</div><button class="btn btn-ghost btn-sm" onclick="loadGafetes()">↺ Actualizar</button></div>
+        <div class="tbl-wrap">
+          <table><thead><tr><th>Gafete #</th><th>Visitante</th><th>Motivo</th><th>Persona que visita</th><th>Entrada</th><th>Tiempo</th><th>Acción</th></tr></thead>
+          <tbody id="gaf-activos-tbody"><tr><td colspan="7"><div class="loading"><div class="spinner"></div> Cargando...</div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hdr"><div class="card-title">🏷️ Estado de Todos los Gafetes</div></div>
+        <div id="gaf-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;padding:16px"></div>
+      </div>
+    </div>
+
+    <!-- DISPOSITIVOS -->
+    <div class="view" id="view-dispositivos">
+      <div class="page-hdr">
+        <div class="page-hdr-left"><div class="title">Gestión de Dispositivos</div><div class="sub">Lectores, torniquetes y cámaras conectadas</div></div>
+        <button class="btn btn-primary" onclick="openModal('modal-dev')">+ Agregar Dispositivo</button>
+      </div>
+      <div class="card">
+        <div class="tbl-wrap">
+          <table><thead><tr><th>Nombre</th><th>Tipo</th><th>Ubicación</th><th>IP</th><th>Firmware</th><th>Último Ping</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <tbody id="dev-tbody"><tr><td colspan="8"><div class="loading"><div class="spinner"></div> Cargando...</div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- USUARIOS DEL SISTEMA -->
+    <div class="view" id="view-usuarios">
+      <div class="page-hdr">
+        <div class="page-hdr-left"><div class="title">Usuarios del Sistema</div><div class="sub">Equipo de seguridad con acceso a AccessPro</div></div>
+        <button class="btn btn-primary" onclick="openModal('modal-sys-user')">+ Nuevo Usuario</button>
+      </div>
+      <div class="user-grid" id="sys-users-grid"><div class="loading"><div class="spinner"></div> Cargando...</div></div>
+    </div>
+
+    <!-- AUDITORÍA -->
+    <div class="view" id="view-auditoria">
+      <div class="page-hdr"><div class="page-hdr-left"><div class="title">Registro de Auditoría</div><div class="sub">Historial completo de acciones del sistema</div></div></div>
+      <div class="filters">
+        <select class="form-input" id="audit-resource" onchange="loadAudit()"><option value="">Todos los recursos</option><option value="user">Usuarios</option><option value="access_log">Accesos</option><option value="device">Dispositivos</option></select>
+      </div>
+      <div class="card"><div class="card-body" id="audit-list"><div class="loading"><div class="spinner"></div> Cargando...</div></div></div>
+    </div>
+
+    <!-- ALERTAS -->
+    <div class="view" id="view-alertas">
+      <div class="page-hdr">
+        <div class="page-hdr-left"><div class="title">Centro de Alertas</div><div class="sub">Eventos que requieren atención</div></div>
+        <button class="btn btn-ghost" onclick="document.getElementById('alert-badge').style.display='none'">✓ Marcar leídas</button>
+      </div>
+      <div class="alert-card">
+        <div class="alert-hdr" style="color:var(--red)">🚨 Críticas</div>
+        <div class="alert-item"><div class="alert-dot critical"></div><div class="alert-text">Intento de acceso no autorizado — <strong>Puerta Almacén</strong>. Tarjeta desconocida #0x4F8A.</div><div class="alert-time">09:23</div></div>
+        <div class="alert-item"><div class="alert-dot critical"></div><div class="alert-text">Dispositivo <strong>Cámara Almacén</strong> desconectado — Sin señal hace más de 1 hora.</div><div class="alert-time">08:55</div></div>
+      </div>
+      <div class="alert-card">
+        <div class="alert-hdr" style="color:var(--yellow)">⚠️ Advertencias</div>
+        <div class="alert-item"><div class="alert-dot warning"></div><div class="alert-text">Biométrico Piso 3 reporta latencia alta (>800ms). Revisar conectividad de red.</div><div class="alert-time">10:41</div></div>
+        <div class="alert-item"><div class="alert-dot warning"></div><div class="alert-text"><strong>Carlos Méndez</strong> accedió fuera de horario permitido al Área de Servidores.</div><div class="alert-time">Ayer 18:30</div></div>
+      </div>
+    </div>
+
+    <!-- PERFIL -->
+    <div class="view" id="view-perfil">
+      <div class="page-hdr"><div class="page-hdr-left"><div class="title">Mi Perfil</div><div class="sub">Configuración de tu cuenta</div></div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+        <div class="card">
+          <div class="card-hdr"><div class="card-title">👤 Información Personal</div></div>
+          <div class="card-body">
+            <div style="text-align:center;margin-bottom:20px">
+              <div class="user-avatar" id="profile-avatar" style="width:64px;height:64px;font-size:24px;margin:0 auto 10px;background:linear-gradient(135deg,#6d28d9,#00d4ff)">AD</div>
+              <div style="font-size:16px;font-weight:800" id="profile-name">—</div>
+              <div style="font-size:12px;color:var(--muted)" id="profile-email">—</div>
+              <div style="margin-top:8px" id="profile-role-badge"></div>
+            </div>
+            <div style="font-size:12px;color:var(--muted);text-align:center" id="profile-last-login"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><div class="card-title">🔑 Cambiar Contraseña</div></div>
+          <div class="card-body">
+            <div class="form-group"><label class="form-label">Contraseña Actual</label><input class="form-input" type="password" id="pwd-current" placeholder="••••••••"></div>
+            <div class="form-group"><label class="form-label">Nueva Contraseña</label><input class="form-input" type="password" id="pwd-new" placeholder="Mín. 8 caracteres"></div>
+            <div class="form-group"><label class="form-label">Confirmar Nueva</label><input class="form-input" type="password" id="pwd-confirm" placeholder="Repetir contraseña"></div>
+            <button class="btn btn-primary" onclick="changePassword()">🔒 Actualizar Contraseña</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /app-inner -->
+</div><!-- /app -->
+
+<!-- ═══ CONFIRM DIALOG ═══ -->
+<div class="confirm-overlay" id="confirm-dialog">
+  <div class="confirm-box">
+    <div class="confirm-icon" id="confirm-icon">⚠️</div>
+    <div class="confirm-title" id="confirm-title">¿Confirmar acción?</div>
+    <div class="confirm-msg" id="confirm-msg"></div>
+    <div class="confirm-btns">
+      <button class="btn btn-ghost" onclick="confirmResolve(false)">Cancelar</button>
+      <button class="btn btn-danger" id="confirm-ok-btn" onclick="confirmResolve(true)">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MODAL: Registrar Acceso ═══ -->
+<div class="modal-overlay" id="modal-access">
+  <div class="modal">
+    <div class="modal-hdr"><div class="modal-title">➕ Registrar Acceso</div><button class="modal-close" onclick="closeModal('modal-access')">✕</button></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Nombre Empleado</label><input class="form-input" id="ac-emp" placeholder="Juan Pérez"></div>
+      <div class="form-group"><label class="form-label">ID Empleado</label><input class="form-input" id="ac-empid" placeholder="E001"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Tipo</label><select class="form-input" id="ac-type"><option value="entry">Entrada</option><option value="exit">Salida</option></select></div>
+      <div class="form-group"><label class="form-label">Estado</label><select class="form-input" id="ac-status"><option value="approved">Aprobado</option><option value="denied">Denegado</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Dispositivo</label><select class="form-input" id="ac-dev"><option>Lector Principal</option><option>Control Parqueadero</option><option>Biométrico Piso 3</option><option>Torniquete RRHH</option></select></div>
+      <div class="form-group"><label class="form-label">Método</label><select class="form-input" id="ac-method"><option value="rfid">Tarjeta RFID</option><option value="fingerprint">Huella Dactilar</option><option value="facial">Facial</option><option value="pin">PIN</option><option value="manual">Manual</option></select></div>
+    </div>
+    <div class="form-group"><label class="form-label">Notas (opcional)</label><input class="form-input" id="ac-notes" placeholder="Observaciones..."></div>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('modal-access')">Cancelar</button><button class="btn btn-primary" onclick="submitAccess()">✓ Registrar</button></div>
+  </div>
+</div>
+
+<!-- ═══ MODAL: Nuevo Empleado ═══ -->
+<div class="modal-overlay" id="modal-emp">
+  <div class="modal">
+    <div class="modal-hdr"><div class="modal-title">👤 Agregar Empleado</div><button class="modal-close" onclick="closeModal('modal-emp')">✕</button></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Nombre Completo</label><input class="form-input" id="emp-name" placeholder="Juan Pérez"></div>
+      <div class="form-group"><label class="form-label">ID / Cédula</label><input class="form-input" id="emp-id" placeholder="12345678"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Departamento</label><select class="form-input" id="emp-dept"><option>Tecnología</option><option>RRHH</option><option>Finanzas</option><option>Operaciones</option><option>Seguridad</option></select></div>
+      <div class="form-group"><label class="form-label">Nivel de Acceso</label><select class="form-input" id="emp-access"><option>Básico</option><option>Intermedio</option><option>Alto</option><option>Total</option></select></div>
+    </div>
+    <p style="font-size:11px;color:var(--muted);margin-bottom:8px">💡 Los empleados son registros de acceso físico, no cuentas del sistema.</p>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('modal-emp')">Cancelar</button><button class="btn btn-primary" onclick="submitEmp()">✓ Agregar</button></div>
+  </div>
+</div>
+
+<!-- ═══ MODAL: Nuevo Dispositivo ═══ -->
+<div class="modal-overlay" id="modal-dev">
+  <div class="modal">
+    <div class="modal-hdr"><div class="modal-title">📡 Agregar Dispositivo</div><button class="modal-close" onclick="closeModal('modal-dev')">✕</button></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Nombre</label><input class="form-input" id="dev-name" placeholder="Lector Sala Juntas"></div>
+      <div class="form-group"><label class="form-label">Tipo</label><select class="form-input" id="dev-type"><option value="rfid">Lector RFID</option><option value="biometric">Biométrico</option><option value="turnstile">Torniquete</option><option value="camera">Cámara IP</option><option value="facial">Facial</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Ubicación</label><input class="form-input" id="dev-loc" placeholder="Piso 4, Sala A"></div>
+      <div class="form-group"><label class="form-label">Dirección IP</label><input class="form-input" id="dev-ip" placeholder="192.168.1.100"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Versión Firmware</label><input class="form-input" id="dev-fw" placeholder="v3.1.0"></div>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('modal-dev')">Cancelar</button><button class="btn btn-primary" onclick="submitDev()">✓ Conectar</button></div>
+  </div>
+</div>
+
+<!-- ═══ MODAL: Nuevo Usuario del Sistema ═══ -->
+<div class="modal-overlay" id="modal-sys-user">
+  <div class="modal">
+    <div class="modal-hdr"><div class="modal-title">🛡️ Nuevo Usuario del Sistema</div><button class="modal-close" onclick="closeModal('modal-sys-user')">✕</button></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Nombre Completo</label><input class="form-input" id="su-name" placeholder="Carlos Pérez"></div>
+      <div class="form-group"><label class="form-label">Email</label><input class="form-input" id="su-email" type="email" placeholder="carlos@empresa.com"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Rol</label><select class="form-input" id="su-role"><option value="operator">Operador</option><option value="supervisor">Supervisor</option><option value="admin">Administrador</option></select></div>
+      <div class="form-group"><label class="form-label">Contraseña</label><input class="form-input" id="su-pass" type="password" placeholder="Mín. 8 caracteres"></div>
+    </div>
+    <div style="background:var(--surface2);border-radius:8px;padding:12px;font-size:12px;color:var(--muted);margin-bottom:4px">
+      🟢 <strong style="color:var(--text)">Operador:</strong> Ver y registrar accesos<br>
+      🟡 <strong style="color:var(--text)">Supervisor:</strong> + gestión dispositivos y empleados<br>
+      🔴 <strong style="color:var(--text)">Admin:</strong> Acceso completo al sistema
+    </div>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('modal-sys-user')">Cancelar</button><button class="btn btn-primary" onclick="submitSysUser()">✓ Crear Usuario</button></div>
+  </div>
+</div>
+
+<!-- ═══ MODAL: Editar Usuario del Sistema ═══ -->
+<div class="modal-overlay" id="modal-edit-user">
+  <div class="modal">
+    <div class="modal-hdr"><div class="modal-title">✏️ Editar Usuario</div><button class="modal-close" onclick="closeModal('modal-edit-user')">✕</button></div>
+    <input type="hidden" id="eu-id">
+    <div class="form-group"><label class="form-label">Nombre Completo</label><input class="form-input" id="eu-name" placeholder="Nombre"></div>
+    <div class="form-group"><label class="form-label">Rol</label><select class="form-input" id="eu-role"><option value="operator">Operador</option><option value="supervisor">Supervisor</option><option value="admin">Administrador</option></select></div>
+    <div class="form-group"><label class="form-label">Estado</label><select class="form-input" id="eu-active"><option value="true">Activo</option><option value="false">Inactivo</option></select></div>
+    <div class="form-group"><label class="form-label">Nueva Contraseña (dejar vacío para no cambiar)</label><input class="form-input" id="eu-pass" type="password" placeholder="••••••••"></div>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('modal-edit-user')">Cancelar</button><button class="btn btn-primary" onclick="updateSysUser()">✓ Guardar</button></div>
+  </div>
+</div>
+
+<!-- ═══ MODAL: Registrar Visita con Gafete ═══ -->
+<div class="modal-overlay" id="modal-visita">
+  <div class="modal">
+    <div class="modal-hdr"><div class="modal-title">🏷️ Registrar Visitante</div><button class="modal-close" onclick="closeModal('modal-visita')">✕</button></div>
+    <div class="form-group">
+      <label class="form-label">Número de Gafete</label>
+      <select class="form-input" id="vis-gafete" required><option value="">— Seleccionar gafete disponible —</option></select>
+      <div id="vis-gafete-aviso" style="font-size:11px;color:var(--green);margin-top:4px;display:none">✅ Gafete disponible</div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Nombre del Visitante</label><input class="form-input" id="vis-nombre" placeholder="Ana Rodríguez"></div>
+      <div class="form-group"><label class="form-label">Documento / ID</label><input class="form-input" id="vis-doc" placeholder="CC 12345678"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Motivo de Visita</label><input class="form-input" id="vis-motivo" placeholder="Reunión comercial, entrega, etc."></div>
+    <div class="form-group"><label class="form-label">Persona que Visita</label><input class="form-input" id="vis-persona" placeholder="Carlos Méndez — Depto. Tecnología"></div>
+    <div class="form-group"><label class="form-label">Notas (opcional)</label><input class="form-input" id="vis-notas" placeholder="Observaciones adicionales..."></div>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('modal-visita')">Cancelar</button><button class="btn btn-primary" onclick="registrarEntradaVisita()">✓ Registrar Entrada</button></div>
+  </div>
+</div>
+
+<!-- ═══ MODAL: Gestionar Números de Gafetes ═══ -->
+<div class="modal-overlay" id="modal-gafete-num">
+  <div class="modal" style="width:520px">
+    <div class="modal-hdr"><div class="modal-title">⚙️ Gestionar Números de Gafetes</div><button class="modal-close" onclick="closeModal('modal-gafete-num')">✕</button></div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:16px">Solo Admin o Supervisor pueden agregar o eliminar gafetes. No se puede eliminar un gafete que esté en uso.</p>
+    <div style="display:flex;gap:8px;margin-bottom:16px">
+      <input class="form-input" id="nuevo-gafete-num" placeholder="Número (ej: G-001, VIP-01, 42)" style="flex:1" onkeydown="if(event.key==='Enter')agregarNumeroGafete()">
+      <button class="btn btn-primary" onclick="agregarNumeroGafete()" style="white-space:nowrap">+ Agregar</button>
+    </div>
+    <div id="lista-gafetes-modal" style="max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:6px">
+      <div class="loading"><div class="spinner"></div> Cargando...</div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('modal-gafete-num');loadGafetes()">Cerrar</button></div>
+  </div>
+</div>
+
+<!-- ═══ MODAL: Confirmar Salida Visitante ═══ -->
+<div class="modal-overlay" id="modal-salida-visita">
+  <div class="modal" style="width:400px">
+    <div class="modal-hdr"><div class="modal-title">🚪 Registrar Salida</div><button class="modal-close" onclick="closeModal('modal-salida-visita')">✕</button></div>
+    <input type="hidden" id="salida-visita-id">
+    <input type="hidden" id="salida-gafete-num">
+    <div id="salida-info" style="background:var(--surface2);border-radius:8px;padding:14px;margin-bottom:16px;font-size:13px"></div>
+    <div class="form-group"><label class="form-label">Notas de Salida (opcional)</label><input class="form-input" id="salida-notas" placeholder="Observaciones al salir..."></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-salida-visita')">Cancelar</button>
+      <button class="btn btn-primary" onclick="registrarSalidaVisita()">✓ Confirmar Salida</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// CONFIG
+// ═══════════════════════════════════════════
+const API = '/api';
+let authToken = localStorage.getItem('accesspro_token') || null;
+let currentUser = null;
+
+// ═══════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════
+function toast(msg, type='info') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  const icons = { success:'✅', error:'❌', info:'ℹ️' };
+  el.innerHTML = `<span>${icons[type]||'ℹ️'}</span><span>${msg}</span>`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+function debounce(fn, delay) {
+  let timer;
+  return (...args) => { clearTimeout(timer); timer = setTimeout(()=>fn(...args), delay); };
+}
+const debouncedLoadLogs = debounce(loadAccessLogs, 400);
+
+// Confirm dialog con promesa
+let _confirmResolve = null;
+function confirm2(msg, title='¿Confirmar acción?', icon='⚠️', btnLabel='Confirmar', danger=true) {
+  document.getElementById('confirm-icon').textContent = icon;
+  document.getElementById('confirm-title').textContent = title;
+  document.getElementById('confirm-msg').innerHTML = msg;
+  const btn = document.getElementById('confirm-ok-btn');
+  btn.textContent = btnLabel;
+  btn.className = `btn ${danger ? 'btn-danger' : 'btn-primary'}`;
+  document.getElementById('confirm-dialog').classList.add('open');
+  return new Promise(resolve => { _confirmResolve = resolve; });
+}
+function confirmResolve(val) {
+  document.getElementById('confirm-dialog').classList.remove('open');
+  if (_confirmResolve) { _confirmResolve(val); _confirmResolve = null; }
+}
+
+async function api(method, path, body=null, showToast=true) {
+  const opts = { method, headers: { 'Content-Type':'application/json' } };
+  if (authToken) opts.headers['Authorization'] = `Bearer ${authToken}`;
+  if (body) opts.body = JSON.stringify(body);
+  try {
+    const res = await fetch(API + path, opts);
+    const data = await res.json();
+    if (!res.ok) {
+      const msg = data.detail || 'Error en el servidor';
+      if (showToast) toast(msg, 'error');
+      throw new Error(msg);
+    }
+    return data;
+  } catch(e) {
+    if (e.message === 'Failed to fetch') {
+      toast('No se pudo conectar con el servidor. Usando modo demo.', 'error');
+      throw e;
+    }
+    throw e;
+  }
+}
+
+function fmtDate(dt) {
+  if (!dt) return '—';
+  return new Date(dt).toLocaleString('es-CO', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+}
+
+function roleBadge(role) {
+  const map   = { admin:'badge-red', supervisor:'badge-yellow', operator:'badge-blue' };
+  const label = { admin:'Admin', supervisor:'Supervisor', operator:'Operador' };
+  return `<span class="badge ${map[role]||'badge-gray'}">${label[role]||role}</span>`;
+}
+
+const avatarGradients = [
+  'linear-gradient(135deg,#6d28d9,#00d4ff)',
+  'linear-gradient(135deg,#0e7490,#10b981)',
+  'linear-gradient(135deg,#dc2626,#f59e0b)',
+  'linear-gradient(135deg,#be185d,#6d28d9)',
+  'linear-gradient(135deg,#0891b2,#10b981)',
+  'linear-gradient(135deg,#7c3aed,#ec4899)',
+];
+
+function initials(name) {
+  return (name||'??').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+}
+
+function canManage() {
+  return currentUser && (currentUser.role === 'admin' || currentUser.role === 'supervisor');
+}
+
+// ═══════════════════════════════════════════
+// AUTH
+// ═══════════════════════════════════════════
+async function doLogin() {
+  const email = document.getElementById('login-email').value;
+  const pass  = document.getElementById('login-pass').value;
+  const btn   = document.getElementById('login-btn');
+  if (!email || !pass) return toast('Ingresa email y contraseña', 'error');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> Autenticando...';
+  try {
+    const data = await api('POST', '/auth/login', { email, password: pass }, false);
+    authToken = data.access_token;
+    currentUser = data.user;
+    localStorage.setItem('accesspro_token', authToken);
+    initApp();
+  } catch(e) {
+    toast('Servidor no disponible. Entrando en modo demo.', 'info');
+    currentUser = { id:'demo', email, full_name: 'Usuario Demo', role: 'admin', last_login: new Date().toISOString() };
+    authToken = 'demo';
+    localStorage.setItem('accesspro_token', 'demo');
+    initApp();
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = 'Iniciar Sesión';
+  }
+}
+
+async function checkAuth() {
+  if (!authToken) return false;
+  if (authToken === 'demo') {
+    currentUser = { id:'demo', email:'demo@accesspro.com', full_name:'Usuario Demo', role:'admin', last_login: new Date().toISOString() };
+    return true;
+  }
+  try { currentUser = await api('GET', '/auth/me', null, false); return true; }
+  catch { return false; }
+}
+
+function doLogout() {
+  if (authToken && authToken !== 'demo') api('POST', '/auth/logout', null, false);
+  authToken = null; currentUser = null;
+  localStorage.removeItem('accesspro_token');
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-page').style.display = 'flex';
+}
+
+// ═══════════════════════════════════════════
+// APP INIT
+// ═══════════════════════════════════════════
+function initApp() {
+  document.getElementById('login-page').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('sb-avatar').textContent = initials(currentUser.full_name);
+  document.getElementById('sb-name').textContent = currentUser.full_name.split(' ')[0];
+  document.getElementById('sb-role').textContent = currentUser.role;
+  if (canManage()) document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'flex');
+  document.getElementById('profile-avatar').textContent = initials(currentUser.full_name);
+  document.getElementById('profile-name').textContent = currentUser.full_name;
+  document.getElementById('profile-email').textContent = currentUser.email;
+  document.getElementById('profile-role-badge').innerHTML = roleBadge(currentUser.role);
+  document.getElementById('profile-last-login').textContent = currentUser.last_login ? `Último acceso: ${fmtDate(currentUser.last_login)}` : '';
+  setInterval(() => { document.getElementById('live-clock').textContent = new Date().toLocaleTimeString('es-CO'); }, 1000);
+  loadDashboard();
+}
+
+// ═══════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════
+const viewTitles = {
+  dashboard:'Dashboard <span>General</span>', accesos:'Registro de <span>Accesos</span>',
+  empleados:'Gestión de <span>Empleados</span>', dispositivos:'Gestión de <span>Dispositivos</span>',
+  gafetes:'Gafetes de <span>Visita</span>', usuarios:'Usuarios del <span>Sistema</span>',
+  auditoria:'Registro de <span>Auditoría</span>', alertas:'Centro de <span>Alertas</span>', perfil:'Mi <span>Perfil</span>',
+};
+
+function nav(name, el) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  if (el) el.classList.add('active');
+  document.getElementById('topbar-title').innerHTML = viewTitles[name] || name;
+  const loaders = { accesos:loadAccessLogs, dispositivos:loadDevices, gafetes:loadGafetes, usuarios:loadSysUsers, auditoria:loadAudit };
+  if (loaders[name]) loaders[name]();
+}
+
+// ═══════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════
+let liveEvents = [];
+let isDemoMode = false;      // true solo cuando el backend no responde
+let liveInterval = null;     // referencia al setInterval para poder cancelarlo
+
+async function loadDashboard() {
+  // ── Estadísticas ────────────────────────────────────
+  try {
+    const stats = await api('GET', '/access-logs/stats/dashboard', null, false);
+    isDemoMode = false;
+    document.getElementById('stat-present').textContent = stats.present_today ?? 0;
+    document.getElementById('stat-entries').textContent = stats.entries_today ?? 0;
+    document.getElementById('stat-exits').textContent   = stats.exits_today   ?? 0;
+    document.getElementById('stat-denied').textContent  = stats.denied_today  ?? 0;
+  } catch {
+    // Backend no disponible → modo demo con datos de ejemplo
+    isDemoMode = true;
+    document.getElementById('stat-present').textContent = '142';
+    document.getElementById('stat-entries').textContent = '189';
+    document.getElementById('stat-exits').textContent   = '47';
+    document.getElementById('stat-denied').textContent  = '3';
+  }
+
+  // ── Gráfica horaria ─────────────────────────────────
+  try {
+    const h = await api('GET', '/access-logs/stats/hourly', null, false);
+    renderHourlyChart(h, false);
+  } catch {
+    renderHourlyChart(null, isDemoMode);  // demo solo si no hay backend
+  }
+
+  // ── Dispositivos ────────────────────────────────────
+  try {
+    const devs = await api('GET', '/devices', null, false);
+    renderDevStatusList(devs, false);
+    const online = devs.filter(d => d.status === 'online').length;
+    document.getElementById('dev-summary').textContent =
+      devs.length === 0 ? 'Sin dispositivos' : `${online}/${devs.length} en línea`;
+  } catch {
+    renderDevStatusList(null, isDemoMode);
+  }
+
+  // ── Feed en vivo ────────────────────────────────────
+  await loadLiveFeed();
+
+  // ── Simulación automática SOLO en modo demo ─────────
+  if (liveInterval) { clearInterval(liveInterval); liveInterval = null; }
+  if (isDemoMode) {
+    liveInterval = setInterval(simulateLiveEvent, 10000);
+  } else {
+    // En modo real: refrescar el feed cada 15 segundos desde la API
+    liveInterval = setInterval(loadLiveFeed, 15000);
+  }
+}
+
+async function loadLiveFeed() {
+  if (isDemoMode) return; // En modo demo, simulateLiveEvent se encarga
+  try {
+    // Traer los últimos 8 accesos reales del backend
+    const data = await api('GET', '/access-logs?limit=8&skip=0', null, false);
+    const items = data.items || [];
+    if (items.length === 0) {
+      liveEvents = [];
+    } else {
+      liveEvents = items.map(l => ({
+        type:   l.access_type === 'entry' ? (l.status === 'denied' ? 'denied' : 'in') : 'out',
+        name:   l.employee_name,
+        detail: `${l.access_type === 'entry' ? 'Entrada' : 'Salida'} · ${l.device_name} · ${({rfid:'RFID',fingerprint:'Huella',facial:'Facial',pin:'PIN',manual:'Manual',bluetooth:'BT'})[l.method]||l.method}`,
+        time:   new Date(l.timestamp).toLocaleTimeString('es-CO', { hour:'2-digit', minute:'2-digit' }),
+      }));
+    }
+    renderLiveFeed();
+  } catch {
+    // Si falla el fetch del feed, no mostrar nada (no inventar datos)
+    renderLiveFeed();
+  }
+}
+
+function renderLiveFeed() {
+  const icons = { in:'▶', out:'◀', denied:'✕' };
+  const feed = document.getElementById('live-feed');
+  if (liveEvents.length === 0) {
+    feed.innerHTML = `
+      <div class="empty" style="padding:32px 20px">
+        <div class="empty-icon">📡</div>
+        <p>${isDemoMode ? 'Modo demo — conecta el backend para ver datos reales' : 'Sin eventos recientes. Los accesos aparecerán aquí en tiempo real.'}</p>
+      </div>`;
+    return;
+  }
+  feed.innerHTML = liveEvents.map(e => `
+    <div class="event-item">
+      <div class="event-icon ${e.type}">${icons[e.type]}</div>
+      <div style="flex:1"><div class="event-name">${e.name}</div><div class="event-detail">${e.detail}</div></div>
+      <div class="event-time">${e.time}</div>
+    </div>`).join('');
+}
+
+function simulateLiveEvent() {
+  // Solo se llama en modo demo
+  if (!isDemoMode) return;
+  const names = ['Pedro C.','Diana R.','Jorge M.','Laura P.','Felipe C.'];
+  const devs  = ['Lector Principal','Torniquete RRHH','Parqueadero'];
+  const meths = ['RFID','Huella','Facial'];
+  const isEntry = Math.random() > 0.3;
+  const now = new Date().toTimeString().slice(0,5);
+  liveEvents.unshift({
+    type: isEntry ? 'in' : 'out',
+    name: names[Math.floor(Math.random()*names.length)],
+    detail: `${isEntry?'Entrada':'Salida'} · ${devs[Math.floor(Math.random()*devs.length)]} · ${meths[Math.floor(Math.random()*meths.length)]}`,
+    time: now,
+  });
+  if (liveEvents.length > 8) liveEvents.pop();
+  renderLiveFeed();
+}
+
+function renderHourlyChart(data, useDemo=false) {
+  const labels = ['07','08','09','10','11','12','13','14','15','16','17'];
+  const demo   = { entries:[12,34,28,18,14,22,19,24,16,10,5], exits:[2,5,3,4,4,18,12,8,10,18,25] };
+  const max = 40;
+  document.getElementById('dash-chart').innerHTML = labels.map((h,i) => {
+    // Si hay datos reales úsalos; si estamos en modo demo usa los de ejemplo; si no, cero
+    const e = data ? (data[h]?.entries||0) : (useDemo ? demo.entries[i] : 0);
+    const x = data ? (data[h]?.exits||0)   : (useDemo ? demo.exits[i]   : 0);
+    return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;justify-content:flex-end;height:100%">
+      <div style="display:flex;align-items:flex-end;gap:2px;width:100%">
+        <div class="bar entry" style="height:${Math.max(3,(e/max)*90)}px" title="${e} entradas"></div>
+        <div class="bar exit"  style="height:${Math.max(3,(x/max)*90)}px" title="${x} salidas"></div>
+      </div>
+      <div class="chart-label">${h}h</div></div>`;
+  }).join('');
+}
+
+function renderDevStatusList(devs, useDemo=false) {
+  const demoList = [
+    { name:'Lector Principal', location:'Lobby', status:'online' },
+    { name:'Control Parqueadero', location:'B1', status:'online' },
+    { name:'Biométrico Piso 3', location:'Oficinas', status:'warning' },
+    { name:'Cámara Almacén', location:'Bodega', status:'offline' },
+  ];
+  const list = devs ?? (useDemo ? demoList : []);
+  const st = { online:'🟢 En Línea', offline:'🔴 Sin Señal', warning:'🟡 Alerta' };
+  const el = document.getElementById('dev-status-list');
+  if (list.length === 0) {
+    el.innerHTML = '<div class="empty" style="padding:20px"><div class="empty-icon" style="font-size:24px">📡</div><p>Sin dispositivos registrados</p></div>';
+    return;
+  }
+  el.innerHTML = list.map(d=>`
+    <div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px">
+      <div class="dev-dot ${d.status}"></div>
+      <span style="flex:1;font-weight:600">${d.name}</span>
+      <span style="color:var(--muted);font-size:11px">${d.location}</span>
+      <span style="font-size:11px;color:var(--muted)">${st[d.status]||d.status}</span>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════
+// ACCESS LOGS
+// ═══════════════════════════════════════════
+let accessPage = 0;
+const accessPageSize = 50;
+
+async function loadAccessLogs() {
+  document.getElementById('access-tbody').innerHTML = `<tr><td colspan="7"><div class="loading"><div class="spinner"></div> Cargando...</div></td></tr>`;
+  const status  = document.getElementById('filter-status')?.value || '';
+  const type    = document.getElementById('filter-type')?.value || '';
+  const date    = document.getElementById('filter-date')?.value || '';
+  const empName = document.getElementById('filter-emp')?.value || '';
+  let qs = `?skip=${accessPage*accessPageSize}&limit=${accessPageSize}`;
+  if (status)  qs += `&status=${status}`;
+  if (type)    qs += `&access_type=${type}`;
+  if (date)    qs += `&date_from=${date}&date_to=${date}`;
+  if (empName) qs += `&employee_name=${encodeURIComponent(empName)}`;
+  try {
+    const data = await api('GET', `/access-logs${qs}`, null, false);
+    renderAccessLogs(data.items, data.total);
+  } catch {
+    renderAccessLogs([
+      { id:'1', employee_name:'María López', employee_id:'E001', access_type:'entry', status:'approved', method:'facial', device_name:'Lector Principal', timestamp: new Date().toISOString() },
+      { id:'2', employee_name:'Carlos Méndez', employee_id:'E002', access_type:'entry', status:'approved', method:'fingerprint', device_name:'Torniquete RRHH', timestamp: new Date(Date.now()-600000).toISOString() },
+      { id:'3', employee_name:'Tarjeta Desconocida', employee_id:null, access_type:'entry', status:'denied', method:'rfid', device_name:'Lector Principal', timestamp: new Date(Date.now()-1200000).toISOString() },
+    ], 3);
+  }
+}
+
+function renderAccessLogs(items, total) {
+  const statusBadge = { approved:'badge-green', denied:'badge-red' };
+  const typeBadge   = { entry:'badge-blue', exit:'badge-gray' };
+  const typeLabel   = { entry:'Entrada', exit:'Salida' };
+  const statusLabel = { approved:'Aprobado', denied:'Denegado' };
+  const methodLabel = { rfid:'RFID', fingerprint:'Huella', facial:'Facial', pin:'PIN', bluetooth:'BT', manual:'Manual' };
+  if (!items || items.length === 0) {
+    document.getElementById('access-tbody').innerHTML = `<tr><td colspan="7"><div class="empty"><div class="empty-icon">📋</div><p>No hay registros con estos filtros</p></div></td></tr>`;
+    return;
+  }
+  document.getElementById('access-tbody').innerHTML = items.map((l,i) => `
+    <tr>
+      <td class="mono">${String(i+1+accessPage*accessPageSize).padStart(3,'0')}</td>
+      <td><strong>${l.employee_name}</strong>${l.employee_id ? `<div class="mono">${l.employee_id}</div>` : ''}</td>
+      <td><span class="badge ${typeBadge[l.access_type]}">${typeLabel[l.access_type]}</span></td>
+      <td>${l.device_name}</td>
+      <td>${methodLabel[l.method]||l.method}</td>
+      <td class="mono">${fmtDate(l.timestamp)}</td>
+      <td><span class="badge ${statusBadge[l.status]}">${statusLabel[l.status]}</span></td>
+    </tr>`).join('');
+  document.getElementById('access-pagination').innerHTML = `
+    <span>${total} registro(s) total</span>
+    <div style="display:flex;gap:6px">
+      <button class="btn btn-ghost btn-sm" onclick="accessPage=Math.max(0,accessPage-1);loadAccessLogs()" ${accessPage===0?'disabled':''}>‹ Anterior</button>
+      <span>Pág ${accessPage+1}</span>
+      <button class="btn btn-ghost btn-sm" onclick="accessPage++;loadAccessLogs()" ${items.length<accessPageSize?'disabled':''}>Siguiente ›</button>
+    </div>`;
+}
+
+async function submitAccess() {
+  const body = {
+    employee_name: document.getElementById('ac-emp').value || 'Empleado',
+    employee_id:   document.getElementById('ac-empid').value || null,
+    access_type:   document.getElementById('ac-type').value,
+    status:        document.getElementById('ac-status').value,
+    method:        document.getElementById('ac-method').value,
+    device_name:   document.getElementById('ac-dev').value,
+    notes:         document.getElementById('ac-notes').value || null,
+  };
+  try { await api('POST', '/access-logs', body); toast('Acceso registrado exitosamente', 'success'); }
+  catch { toast('Registrado en modo demo', 'info'); }
+  closeModal('modal-access');
+  if (document.getElementById('view-accesos').classList.contains('active')) loadAccessLogs();
+  if (isDemoMode) simulateLiveEvent(); else loadLiveFeed();
+}
+
+function exportCSV() {
+  toast('Exportando CSV...', 'info');
+  const demo = [['Empleado','Tipo','Dispositivo','Método','Fecha','Estado'],['María López','Entrada','Lector Principal','Facial',new Date().toISOString(),'Aprobado']];
+  const csv = demo.map(r=>r.join(',')).join('\n');
+  const a = document.createElement('a'); a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv); a.download='accesos.csv'; a.click();
+}
+
+// ═══════════════════════════════════════════
+// EMPLEADOS
+// ═══════════════════════════════════════════
+let allEmps = [
+  { name:'María López', dept:'Tecnología', access:'Alto', status:'Activo', id:'E001' },
+  { name:'Carlos Méndez', dept:'Seguridad', access:'Total', status:'Activo', id:'E002' },
+  { name:'Ana García', dept:'RRHH', access:'Básico', status:'Activo', id:'E003' },
+  { name:'Luis Torres', dept:'Finanzas', access:'Intermedio', status:'Activo', id:'E004' },
+  { name:'Sara Villamizar', dept:'Operaciones', access:'Básico', status:'Inactivo', id:'E005' },
+  { name:'Roberto Díaz', dept:'Tecnología', access:'Alto', status:'Activo', id:'E006' },
+];
+
+function loadEmps() { renderEmpGrid(allEmps); }
+
+function filterEmps(search) {
+  const statusFilter = document.getElementById('emp-filter-status')?.value || '';
+  let result = allEmps;
+  if (search) result = result.filter(e => e.name.toLowerCase().includes(search.toLowerCase()) || e.id.toLowerCase().includes(search.toLowerCase()) || e.dept.toLowerCase().includes(search.toLowerCase()));
+  if (statusFilter) result = result.filter(e => e.status === statusFilter);
+  renderEmpGrid(result);
+}
+
+function renderEmpGrid(emps) {
+  const accessBadge = { Total:'badge-red', Alto:'badge-blue', Intermedio:'badge-yellow', Básico:'badge-gray' };
+  const canDel = canManage();
+  document.getElementById('emp-grid').innerHTML = emps.length === 0
+    ? '<div class="empty" style="grid-column:1/-1"><div class="empty-icon">👥</div><p>No se encontraron empleados</p></div>'
+    : emps.map((e,i) => `
+    <div class="user-card">
+      <div class="user-avatar" style="background:${avatarGradients[i%avatarGradients.length]}">${initials(e.name)}</div>
+      <div class="user-name">${e.name}</div>
+      <div class="user-email">${e.dept} · ${e.id}</div>
+      <div class="user-meta">
+        <span class="badge ${e.status==='Activo'?'badge-green':'badge-red'}">${e.status}</span>
+        <span class="badge ${accessBadge[e.access]||'badge-gray'}">Acc. ${e.access}</span>
+      </div>
+      ${canDel ? `
+      <div class="user-actions">
+        <button class="btn btn-danger btn-sm" onclick="deleteEmp('${e.id}','${e.name.replace(/'/g,"\\'")}')">🗑 Eliminar</button>
+      </div>` : ''}
+    </div>`).join('');
+}
+
+async function deleteEmp(id, name) {
+  if (!canManage()) return toast('Solo Admin o Supervisor pueden eliminar empleados', 'error');
+  const ok = await confirm2(
+    `¿Estás seguro de que deseas eliminar a <strong>${name}</strong> del sistema de accesos?<br><br>Esta acción eliminará su registro y no podrá acceder a las instalaciones.`,
+    'Eliminar Empleado', '🗑️', 'Sí, eliminar', true
+  );
+  if (!ok) return;
+  const idx = allEmps.findIndex(e => e.id === id);
+  if (idx !== -1) allEmps.splice(idx, 1);
+  renderEmpGrid(allEmps);
+  toast(`${name} eliminado del sistema`, 'success');
+}
+
+function submitEmp() {
+  const name   = document.getElementById('emp-name').value.trim() || 'Nuevo Empleado';
+  const dept   = document.getElementById('emp-dept').value;
+  const access = document.getElementById('emp-access').value;
+  const newId  = 'E' + String(allEmps.length + 1).padStart(3,'0');
+  allEmps.unshift({ name, dept, access, status:'Activo', id: newId });
+  renderEmpGrid(allEmps);
+  closeModal('modal-emp');
+  toast('Empleado agregado', 'success');
+  document.getElementById('emp-name').value = '';
+}
+
+// ═══════════════════════════════════════════
+// GAFETES DE VISITA
+// ═══════════════════════════════════════════
+let gafetesConfig = [
+  { numero:'G-001' },{ numero:'G-002' },{ numero:'G-003' },{ numero:'G-004' },{ numero:'G-005' },
+  { numero:'G-006' },{ numero:'G-007' },{ numero:'G-008' },{ numero:'G-009' },{ numero:'G-010' },
+];
+let visitasActivas = [];
+let visitaIdCounter = 1;
+
+function loadGafetes() {
+  renderGafeteStats();
+  renderVisitasActivas();
+  renderGafeteGrid();
+}
+
+function getGafetesDisponibles() {
+  const enUso = new Set(visitasActivas.map(v => v.gafete));
+  return gafetesConfig.filter(g => !enUso.has(g.numero));
+}
+
+function renderGafeteStats() {
+  const total = gafetesConfig.length;
+  const enUso = visitasActivas.length;
+  document.getElementById('gaf-stat-disp').textContent  = total - enUso;
+  document.getElementById('gaf-stat-uso').textContent   = enUso;
+  document.getElementById('gaf-stat-total').textContent = total;
+}
+
+function renderGafeteGrid() {
+  const enUso = new Set(visitasActivas.map(v => v.gafete));
+  document.getElementById('gaf-grid').innerHTML = gafetesConfig.length === 0
+    ? '<div class="empty" style="grid-column:1/-1"><p>No hay gafetes configurados</p></div>'
+    : gafetesConfig.map(g => {
+        const usado = enUso.has(g.numero);
+        const visita = usado ? visitasActivas.find(v => v.gafete === g.numero) : null;
+        return `<div class="gafete-badge ${usado ? 'en-uso' : 'disponible'}" title="${usado ? 'Portado por: ' + visita.nombre : 'Disponible'}">
+          <div style="font-size:18px;margin-bottom:4px">${usado ? '🟡' : '🟢'}</div>
+          <div class="gaf-num">${g.numero}</div>
+          <div class="gaf-lbl">${usado ? 'En uso' : 'Libre'}</div>
+          ${usado ? `<div style="font-size:9px;color:var(--muted);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${visita.nombre}</div>` : ''}
+        </div>`;
+      }).join('');
+}
+
+function renderVisitasActivas() {
+  if (visitasActivas.length === 0) {
+    document.getElementById('gaf-activos-tbody').innerHTML =
+      '<tr><td colspan="7"><div class="empty"><div class="empty-icon">✅</div><p>No hay visitantes activos actualmente</p></div></td></tr>';
+    return;
+  }
+  const now = Date.now();
+  document.getElementById('gaf-activos-tbody').innerHTML = visitasActivas.map(v => {
+    const mins = Math.floor((now - v.entradaTs) / 60000);
+    const tiempo = mins < 60 ? `${mins} min` : `${Math.floor(mins/60)}h ${mins%60}m`;
+    return `<tr>
+      <td><span class="badge badge-yellow" style="font-family:'Space Mono',monospace">${v.gafete}</span></td>
+      <td><strong>${v.nombre}</strong><div class="mono">${v.doc||''}</div></td>
+      <td>${v.motivo||'—'}</td>
+      <td>${v.persona||'—'}</td>
+      <td class="mono">${new Date(v.entradaTs).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})}</td>
+      <td><span class="badge badge-blue">${tiempo}</span></td>
+      <td><button class="btn btn-success btn-sm" onclick="abrirSalidaVisita('${v.id}')">🚪 Salida</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function openRegistroVisita() {
+  const disponibles = getGafetesDisponibles();
+  if (disponibles.length === 0) return toast('⚠️ No hay gafetes disponibles. Todos están en uso.', 'error');
+  const sel = document.getElementById('vis-gafete');
+  sel.innerHTML = '<option value="">— Seleccionar gafete disponible —</option>' +
+    disponibles.map(g => `<option value="${g.numero}">${g.numero} — Disponible</option>`).join('');
+  ['vis-nombre','vis-doc','vis-motivo','vis-persona','vis-notas'].forEach(id => { const el = document.getElementById(id); if(el) el.value=''; });
+  openModal('modal-visita');
+}
+
+function registrarEntradaVisita() {
+  const gafete  = document.getElementById('vis-gafete').value;
+  const nombre  = document.getElementById('vis-nombre').value.trim();
+  const doc     = document.getElementById('vis-doc').value.trim();
+  const motivo  = document.getElementById('vis-motivo').value.trim();
+  const persona = document.getElementById('vis-persona').value.trim();
+  const notas   = document.getElementById('vis-notas').value.trim();
+
+  if (!gafete) return toast('Selecciona un número de gafete', 'error');
+  if (!nombre) return toast('Ingresa el nombre del visitante', 'error');
+
+  // Doble verificación de que el gafete no esté en uso
+  if (visitasActivas.some(v => v.gafete === gafete)) {
+    return toast(`El gafete ${gafete} ya está en uso por otro visitante`, 'error');
+  }
+
+  const visita = { id: String(visitaIdCounter++), gafete, nombre, doc, motivo, persona, notas, entradaTs: Date.now(), entrada: new Date().toISOString() };
+  visitasActivas.push(visita);
+  closeModal('modal-visita');
+  loadGafetes();
+  toast(`✅ Gafete ${gafete} asignado a ${nombre}`, 'success');
+
+  api('POST', '/access-logs', {
+    employee_name: nombre + ' (Visitante)', employee_id: doc || null,
+    access_type: 'entry', status: 'approved', method: 'manual',
+    device_name: 'Recepción', notes: `Gafete: ${gafete} | Visita a: ${persona} | Motivo: ${motivo}`
+  }).catch(()=>{});
+}
+
+function abrirSalidaVisita(visitaId) {
+  const v = visitasActivas.find(x => x.id === visitaId);
+  if (!v) return;
+  const mins = Math.floor((Date.now() - v.entradaTs) / 60000);
+  const tiempo = mins < 60 ? `${mins} min` : `${Math.floor(mins/60)}h ${mins%60}m`;
+  document.getElementById('salida-visita-id').value = visitaId;
+  document.getElementById('salida-gafete-num').value = v.gafete;
+  document.getElementById('salida-notas').value = '';
+  document.getElementById('salida-info').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px">
+      <div><span style="color:var(--muted)">Gafete:</span> <strong style="font-family:'Space Mono',monospace">${v.gafete}</strong></div>
+      <div><span style="color:var(--muted)">Visitante:</span> <strong>${v.nombre}</strong></div>
+      <div><span style="color:var(--muted)">Entrada:</span> ${new Date(v.entradaTs).toLocaleTimeString('es-CO')}</div>
+      <div><span style="color:var(--muted)">Tiempo:</span> <span class="badge badge-blue">${tiempo}</span></div>
+      <div style="grid-column:1/-1"><span style="color:var(--muted)">Visita a:</span> ${v.persona||'—'}</div>
+    </div>`;
+  openModal('modal-salida-visita');
+}
+
+function registrarSalidaVisita() {
+  const visitaId = document.getElementById('salida-visita-id').value;
+  const v = visitasActivas.find(x => x.id === visitaId);
+  if (!v) return;
+  visitasActivas = visitasActivas.filter(x => x.id !== visitaId);
+  closeModal('modal-salida-visita');
+  loadGafetes();
+  toast(`🚪 Gafete ${v.gafete} liberado. Salida de ${v.nombre} registrada.`, 'success');
+  api('POST', '/access-logs', {
+    employee_name: v.nombre + ' (Visitante)', employee_id: v.doc || null,
+    access_type: 'exit', status: 'approved', method: 'manual',
+    device_name: 'Recepción', notes: `Gafete: ${v.gafete} devuelto | Visita a: ${v.persona}`
+  }).catch(()=>{});
+}
+
+// ── Gestión de números de gafetes ──
+function openGestionGafetes() {
+  if (!canManage()) return toast('Solo Admin o Supervisor pueden gestionar gafetes', 'error');
+  renderListaGafetesModal();
+  document.getElementById('nuevo-gafete-num').value = '';
+  openModal('modal-gafete-num');
+}
+
+function renderListaGafetesModal() {
+  const enUso = new Set(visitasActivas.map(v => v.gafete));
+  document.getElementById('lista-gafetes-modal').innerHTML = gafetesConfig.length === 0
+    ? '<div class="empty"><p>No hay gafetes configurados. Agrega el primero arriba.</p></div>'
+    : gafetesConfig.map(g => {
+        const usado = enUso.has(g.numero);
+        return `<div class="gafete-item-row">
+          <span style="font-size:16px">${usado ? '🟡' : '🟢'}</span>
+          <span class="gaf-tag">${g.numero}</span>
+          <span class="badge ${usado ? 'badge-yellow' : 'badge-green'}">${usado ? 'En uso' : 'Libre'}</span>
+          ${!usado
+            ? `<button class="btn btn-danger btn-sm" onclick="eliminarNumeroGafete('${g.numero}')">🗑 Eliminar</button>`
+            : `<span style="font-size:10px;color:var(--muted)">No eliminable</span>`}
+        </div>`;
+      }).join('');
+}
+
+function agregarNumeroGafete() {
+  if (!canManage()) return toast('Sin permisos para agregar gafetes', 'error');
+  const input = document.getElementById('nuevo-gafete-num');
+  const num = input.value.trim().toUpperCase();
+  if (!num) return toast('Ingresa un número de gafete', 'error');
+  if (gafetesConfig.some(g => g.numero === num)) return toast(`El gafete ${num} ya existe`, 'error');
+  gafetesConfig.push({ numero: num });
+  input.value = '';
+  renderListaGafetesModal();
+  toast(`Gafete ${num} agregado`, 'success');
+}
+
+async function eliminarNumeroGafete(numero) {
+  if (!canManage()) return toast('Sin permisos para eliminar gafetes', 'error');
+  if (visitasActivas.some(v => v.gafete === numero)) return toast(`El gafete ${numero} está en uso y no puede eliminarse`, 'error');
+  const ok = await confirm2(
+    `¿Eliminar el gafete <strong>${numero}</strong> del sistema?<br><br>Este número dejará de estar disponible para asignar a visitantes.`,
+    'Eliminar Gafete', '🏷️', 'Sí, eliminar', true
+  );
+  if (!ok) return;
+  gafetesConfig = gafetesConfig.filter(g => g.numero !== numero);
+  renderListaGafetesModal();
+  toast(`Gafete ${numero} eliminado`, 'success');
+}
+
+// ═══════════════════════════════════════════
+// DEVICES
+// ═══════════════════════════════════════════
+async function loadDevices() {
+  document.getElementById('dev-tbody').innerHTML = `<tr><td colspan="8"><div class="loading"><div class="spinner"></div> Cargando...</div></td></tr>`;
+  try { const devs = await api('GET', '/devices', null, false); renderDevTable(devs); }
+  catch {
+    renderDevTable([
+      { id:'d1', name:'Lector Principal', device_type:'rfid', location:'Entrada Lobby', ip_address:'192.168.1.10', firmware_version:'v3.1.2', status:'online', last_ping: new Date().toISOString() },
+      { id:'d2', name:'Control Parqueadero', device_type:'turnstile', location:'Acceso B1', ip_address:'192.168.1.11', firmware_version:'v2.8.0', status:'online', last_ping: new Date().toISOString() },
+      { id:'d3', name:'Biométrico Piso 3', device_type:'biometric', location:'Oficinas', ip_address:'192.168.1.12', firmware_version:'v3.0.1', status:'warning', last_ping: new Date(Date.now()-30000).toISOString() },
+      { id:'d4', name:'Cámara Almacén', device_type:'camera', location:'Bodega', ip_address:'192.168.1.14', firmware_version:'v1.4.0', status:'offline', last_ping: null },
+    ]);
+  }
+}
+
+function renderDevTable(devs) {
+  const stLabel = { online:'En Línea', offline:'Sin Señal', warning:'Alerta' };
+  const stBadge = { online:'badge-green', offline:'badge-red', warning:'badge-yellow' };
+  const typeLabel = { rfid:'RFID', biometric:'Biométrico', turnstile:'Torniquete', camera:'Cámara IP', facial:'Facial' };
+  document.getElementById('dev-tbody').innerHTML = devs.map(d => `
+    <tr>
+      <td><div style="display:flex;align-items:center;gap:8px"><div class="dev-dot ${d.status}"></div><strong>${d.name}</strong></div></td>
+      <td>${typeLabel[d.device_type]||d.device_type}</td>
+      <td>${d.location}</td>
+      <td class="mono">${d.ip_address||'—'}</td>
+      <td class="mono">${d.firmware_version||'—'}</td>
+      <td style="font-size:11px;color:var(--muted)">${d.last_ping ? 'Hace '+Math.round((Date.now()-new Date(d.last_ping))/1000)+'s' : 'Sin respuesta'}</td>
+      <td><span class="badge ${stBadge[d.status]}">${stLabel[d.status]}</span></td>
+      <td><div style="display:flex;gap:4px">
+        <button class="btn btn-ghost btn-sm" onclick="pingDevice('${d.id}')" title="Ping">📡</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteDevice('${d.id}','${d.name}')">🗑</button>
+      </div></td>
+    </tr>`).join('');
+}
+
+async function submitDev() {
+  const body = { name:document.getElementById('dev-name').value, device_type:document.getElementById('dev-type').value, location:document.getElementById('dev-loc').value, ip_address:document.getElementById('dev-ip').value, firmware_version:document.getElementById('dev-fw').value };
+  try { await api('POST', '/devices', body); toast('Dispositivo agregado', 'success'); }
+  catch { toast('Guardado en modo demo', 'info'); }
+  closeModal('modal-dev'); loadDevices();
+}
+
+async function deleteDevice(id, name) {
+  const ok = await confirm2(`¿Eliminar el dispositivo <strong>${name}</strong>?`, 'Eliminar Dispositivo', '📡', 'Sí, eliminar', true);
+  if (!ok) return;
+  try { await api('DELETE', `/devices/${id}`); toast(`${name} eliminado`, 'success'); }
+  catch { toast('Eliminado en modo demo', 'info'); }
+  loadDevices();
+}
+
+async function pingDevice(id) {
+  try { await api('POST', `/devices/${id}/ping`); toast('Ping registrado', 'success'); }
+  catch { toast('Ping demo enviado', 'info'); }
+}
+
+// ═══════════════════════════════════════════
+// SYSTEM USERS
+// ═══════════════════════════════════════════
+async function loadSysUsers() {
+  document.getElementById('sys-users-grid').innerHTML = `<div class="loading"><div class="spinner"></div> Cargando usuarios...</div>`;
+  try { const users = await api('GET', '/users', null, false); renderSysUsers(users); }
+  catch {
+    renderSysUsers([
+      { id:'u1', full_name:'Administrador Sistema', email:'admin@accesspro.com', role:'admin', is_active:true, last_login: new Date().toISOString() },
+      { id:'u2', full_name:'Supervisor Turno A', email:'supervisor@accesspro.com', role:'supervisor', is_active:true, last_login: new Date().toISOString() },
+      { id:'u3', full_name:'Operador Recepción', email:'operador@accesspro.com', role:'operator', is_active:true, last_login: null },
+    ]);
+  }
+}
+
+function renderSysUsers(users) {
+  document.getElementById('sys-users-grid').innerHTML = users.map((u,i) => `
+    <div class="user-card">
+      <div class="user-avatar" style="background:${avatarGradients[i%avatarGradients.length]}">${initials(u.full_name)}</div>
+      <div class="user-name">${u.full_name}</div>
+      <div class="user-email" title="${u.email}">${u.email}</div>
+      <div class="user-meta">${roleBadge(u.role)}<span class="badge ${u.is_active?'badge-green':'badge-red'}">${u.is_active?'Activo':'Inactivo'}</span></div>
+      ${u.last_login ? `<div style="font-size:10px;color:var(--muted);margin-top:8px">Último: ${fmtDate(u.last_login)}</div>` : '<div style="font-size:10px;color:var(--muted);margin-top:8px">Sin acceso registrado</div>'}
+      <div class="user-actions">
+        <button class="btn btn-ghost btn-sm" onclick='openEditUser(${JSON.stringify(u)})'>✏️ Editar</button>
+        ${u.id !== (currentUser?.id||'demo') ? `<button class="btn btn-danger btn-sm" onclick="deleteSysUser('${u.id}','${u.full_name}')">🗑</button>` : ''}
+      </div>
+    </div>`).join('');
+}
+
+async function submitSysUser() {
+  const body = { full_name:document.getElementById('su-name').value, email:document.getElementById('su-email').value, role:document.getElementById('su-role').value, password:document.getElementById('su-pass').value };
+  if (!body.full_name||!body.email||!body.password) return toast('Completa todos los campos', 'error');
+  try { await api('POST', '/users', body); toast('Usuario creado exitosamente', 'success'); }
+  catch(e) { if(e.message?.includes('demo')||e.message?.includes('fetch')) toast('Creado en modo demo','info'); else return; }
+  closeModal('modal-sys-user'); loadSysUsers();
+  ['su-name','su-email','su-pass'].forEach(id => document.getElementById(id).value='');
+}
+
+function openEditUser(user) {
+  document.getElementById('eu-id').value     = user.id;
+  document.getElementById('eu-name').value   = user.full_name;
+  document.getElementById('eu-role').value   = user.role;
+  document.getElementById('eu-active').value = String(user.is_active);
+  document.getElementById('eu-pass').value   = '';
+  openModal('modal-edit-user');
+}
+
+async function updateSysUser() {
+  const id   = document.getElementById('eu-id').value;
+  const body = { full_name:document.getElementById('eu-name').value, role:document.getElementById('eu-role').value, is_active:document.getElementById('eu-active').value==='true' };
+  const pass = document.getElementById('eu-pass').value;
+  if (pass) body.password = pass;
+  try { await api('PATCH', `/users/${id}`, body); toast('Usuario actualizado', 'success'); }
+  catch { toast('Actualizado en modo demo', 'info'); }
+  closeModal('modal-edit-user'); loadSysUsers();
+}
+
+async function deleteSysUser(id, name) {
+  const ok = await confirm2(`¿Eliminar al usuario <strong>${name}</strong>?<br><br>Perderá acceso al sistema inmediatamente.`, 'Eliminar Usuario', '🛡️', 'Sí, eliminar', true);
+  if (!ok) return;
+  try { await api('DELETE', `/users/${id}`); toast(`Usuario ${name} eliminado`, 'success'); }
+  catch { toast('Eliminado en modo demo', 'info'); }
+  loadSysUsers();
+}
+
+// ═══════════════════════════════════════════
+// AUDIT
+// ═══════════════════════════════════════════
+async function loadAudit() {
+  document.getElementById('audit-list').innerHTML = `<div class="loading"><div class="spinner"></div> Cargando...</div>`;
+  const resource = document.getElementById('audit-resource')?.value || '';
+  let qs = '?limit=50';
+  if (resource) qs += `&resource=${resource}`;
+  try { const data = await api('GET', `/audit${qs}`, null, false); renderAudit(data.items); }
+  catch {
+    renderAudit([
+      { id:'a1', action:'auth.login', resource:'auth', description:'Login exitoso', ip_address:'192.168.1.5', timestamp: new Date().toISOString() },
+      { id:'a2', action:'user.create', resource:'user', description:'Creó usuario supervisor@accesspro.com con rol supervisor', ip_address:'192.168.1.5', timestamp: new Date(Date.now()-3600000).toISOString() },
+      { id:'a3', action:'device.update', resource:'device', description:'Actualizó Biométrico Piso 3', ip_address:'192.168.1.5', timestamp: new Date(Date.now()-7200000).toISOString() },
+    ]);
+  }
+}
+
+function renderAudit(items) {
+  if (!items||!items.length) { document.getElementById('audit-list').innerHTML = '<div class="empty"><div class="empty-icon">🔍</div><p>Sin registros de auditoría</p></div>'; return; }
+  const actionIcon = (a) => { if(a.startsWith('auth'))return'🔑'; if(a.startsWith('user'))return'👤'; if(a.startsWith('device'))return'📡'; return'📋'; };
+  document.getElementById('audit-list').innerHTML = items.map(a => `
+    <div class="audit-item">
+      <div class="audit-icon">${actionIcon(a.action)}</div>
+      <div style="flex:1"><div class="audit-action">${a.action}</div><div class="audit-detail">${a.description||'—'}${a.ip_address?` · IP: ${a.ip_address}`:''}</div></div>
+      <div class="audit-time">${fmtDate(a.timestamp)}</div>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════
+// PROFILE
+// ═══════════════════════════════════════════
+async function changePassword() {
+  const cur=document.getElementById('pwd-current').value, nw=document.getElementById('pwd-new').value, conf=document.getElementById('pwd-confirm').value;
+  if (!cur||!nw||!conf) return toast('Completa todos los campos', 'error');
+  if (nw!==conf) return toast('Las contraseñas no coinciden', 'error');
+  if (nw.length<8) return toast('Mínimo 8 caracteres', 'error');
+  try { await api('POST', '/auth/change-password', { current_password:cur, new_password:nw }); toast('Contraseña actualizada', 'success'); ['pwd-current','pwd-new','pwd-confirm'].forEach(id=>document.getElementById(id).value=''); }
+  catch { toast('Error al cambiar contraseña', 'error'); }
+}
+
+// ═══════════════════════════════════════════
+// MODAL UTILS
+// ═══════════════════════════════════════════
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.addEventListener('click', e => {
+  if (e.target.classList.contains('modal-overlay')) closeModal(e.target.id);
+  if (e.target.id === 'confirm-dialog') return; // no cerrar al click en overlay del confirm
+});
+
+// ═══════════════════════════════════════════
+// GLOBAL SEARCH
+// ═══════════════════════════════════════════
+function globalSearch(val) {
+  if (val.length > 2) {
+    nav('accesos', document.querySelector('[onclick*="accesos"]'));
+    document.getElementById('filter-emp').value = val;
+    debouncedLoadLogs();
+  }
+}
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', async () => {
+  const ok = await checkAuth();
+  if (ok) { document.getElementById('login-page').style.display='none'; initApp(); }
+  document.getElementById('login-pass').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+  document.querySelectorAll('[onclick*="empleados"]').forEach(el => el.addEventListener('click', () => setTimeout(loadEmps, 50)));
+});
+</script>
+</body>
+</html>
